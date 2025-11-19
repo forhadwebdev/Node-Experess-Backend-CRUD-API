@@ -1,0 +1,48 @@
+  app.post("/users", async (req, res) => {
+    const user = req.body;
+    const email = req.body.email;
+
+    if (!email) {
+      return res.status(400).send({
+        status: false,
+        message: "Email is required.",
+      });
+    }
+
+    try {
+      // 1. আধুনিক প্রমিজ-ভিত্তিক পদ্ধতিতে await ব্যবহার করে ইউজার চেক করুন
+      // যদি একই ইমেলের ইউজার পাওয়া যায়, তবে result-এর মান হবে সেই ইউজার অবজেক্ট
+      const existingUser = await userCillection.findOne({ email });
+
+      // 2. ডুপ্লিকেট ইউজার থাকলে রেসপন্স পাঠান
+      if (existingUser) {
+        return res.status(409).send({
+          // 409 Conflict স্টেটাস ব্যবহার করা ভালো
+          status: false,
+          message:
+            "An user with this email already exists. Please use another email.",
+        });
+      }
+
+      // 3. যদি কোনো ডুপ্লিকেট ইউজার না থাকে, তবে নতুন ইউজার তৈরি করুন
+      const result = await userCillection.insertOne(user);
+
+      // 4. সফলভাবে ইউজার তৈরি হলে রেসপন্স পাঠান
+      res.status(201).send({
+        // 201 Created স্টেটাস ব্যবহার করা ভালো
+        status: true,
+        message: "User created successfully!",
+        insertedId: result.insertedId,
+        user: user, // ঐচ্ছিক: ইনসার্ট করা ডেটা দেখান
+      });
+    } catch (error) {
+      // 5. কোনো ডাটাবেস এরর ঘটলে তা হ্যান্ডেল করুন
+      console.error("Database error while creating user:", error);
+      res.status(500).send({
+        // 500 Internal Server Error
+        status: false,
+        message: "An error occurred while processing your request.",
+        error: error.message,
+      });
+    }
+  });
